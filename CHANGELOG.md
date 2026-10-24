@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.2
+
+- Retry an automatic Markdown preview that failed to load a Git revision when the diff tab is activated again, instead of keeping the text diff until it is reopened.
+- Expand tests for explicit source diff commands, unchanged files, files outside Git or missing from HEAD, unsaved editor content, image source rewriting, and the openBeside setting.
+
 ## 0.4.1
 
 - Restrict diff commands to local Markdown files and ignore unsupported explicit selections without falling back to the active editor.

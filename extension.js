@@ -13,6 +13,7 @@ const markdownRenderer = new MarkdownIt({
 });
 let changeEmitter;
 const handledDiffTabs = new WeakSet();
+const failedDiffTabs = new WeakSet();
 
 function activate(context) {
   changeEmitter = new vscode.EventEmitter();
@@ -44,6 +45,10 @@ function activate(context) {
 
 async function showRenderedSourceControlDiff(tab) {
   const input = tab.input;
+  if (!tab.isActive && failedDiffTabs.delete(tab)) {
+    // Retry a failed render when the diff is activated again, not on every tab event.
+    handledDiffTabs.delete(tab);
+  }
   if (!(input instanceof vscode.TabInputTextDiff)
       || input.original.scheme !== 'git'
       || !['file', 'git'].includes(input.modified.scheme)
@@ -56,6 +61,7 @@ async function showRenderedSourceControlDiff(tab) {
   }
 
   handledDiffTabs.add(tab);
+  let rendered = false;
   try {
     // Use the exact revisions chosen by Git (HEAD/index/working tree, including renames).
     const [original, modified] = await Promise.all([
@@ -72,8 +78,12 @@ async function showRenderedSourceControlDiff(tab) {
     const title = `${basename(input.modified.fsPath)} Git Preview Diff`;
     createPreviewPanel(title, original.getText(), modified.getText(), group.viewColumn,
       input.original, input.modified, 'Before', 'After');
+    rendered = true;
     await vscode.window.tabGroups.close(tab, true);
   } catch (error) {
+    if (!rendered) {
+      failedDiffTabs.add(tab);
+    }
     vscode.window.showWarningMessage(`Could not render the Markdown Git diff: ${error.message}`);
   }
 }

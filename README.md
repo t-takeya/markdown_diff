@@ -33,7 +33,7 @@ Markdown Format Diff is a VS Code extension that previews Markdown changes recor
 
 ## Packaging
 
-Automatic previews are snapshots when opened. Reopen the change after editing or staging to refresh the comparison. Explicit source diff commands still open a text diff; explicit preview commands compare HEAD with the working tree. If loading a Git revision fails, the original text diff stays open.
+Automatic previews are snapshots when opened. Reopen the change after editing or staging to refresh the comparison. Explicit source diff commands still open a text diff; explicit preview commands compare HEAD with the working tree. If loading a Git revision fails, the original text diff stays open; switch to another tab and back to the diff to retry the preview.
 
 Install dependencies and create a VSIX package:
 
