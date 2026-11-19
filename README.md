@@ -8,6 +8,7 @@ Markdown Format Diff is a VS Code extension that previews Markdown changes recor
 
 - Click a Markdown change in Git Source Control to automatically open a rendered side-by-side diff in the same editor group. Staged changes compare HEAD with the index; unstaged changes compare the index with the working tree, using the exact revisions selected by VS Code.
 - Highlight added, removed, and changed rendered blocks while preserving code blocks, lists, tables, and reference links.
+- Mark the positions of added, removed, and changed blocks on the right pane's vertical scrollbar of the preview diff, like the overview ruler of a text editor.
 - Compare Git `HEAD` content with the current working tree for Markdown files.
 - Preview Markdown changes without modifying files.
 - Compare Git changes as source text or rendered preview blocks.

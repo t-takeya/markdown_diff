@@ -1,5 +1,6 @@
 'use strict';
 
+const crypto = require('crypto');
 const path = require('path');
 const vscode = require('vscode');
 const MarkdownIt = require('markdown-it');
@@ -186,7 +187,7 @@ function createPreviewPanel(title, baseText, workingText, viewColumn, baseUri, w
     title,
     viewColumn,
     {
-      enableScripts: false,
+      enableScripts: true,
       retainContextWhenHidden: true,
       localResourceRoots: [vscode.Uri.file(dirname(baseUri.fsPath)), vscode.Uri.file(dirname(workingUri.fsPath))]
     }
@@ -265,10 +266,19 @@ function setVirtualDocument(uri, text) {
 
 function buildPreviewDiffHtml(title, baseText, workingText, options = {}) {
   const rows = buildPreviewRows(baseText, workingText);
+  const nonce = crypto.randomBytes(16).toString('base64');
+  let changeCount = 0;
   const body = rows.map((row) => {
+    const changed = row.leftKind !== 'unchanged' || row.rightKind !== 'unchanged';
+    // The right pane's scrollbar marks the row, so a deletion (empty right side) is tracked by its left kind.
+    const kind = row.rightKind !== 'unchanged' ? row.rightKind : row.leftKind;
+    if (changed) {
+      changeCount += 1;
+    }
+    const marker = changed ? ` data-change="${kind}"` : '';
     const left = row.left ? renderPreviewCell(row.left, row.leftKind, options.webview, options.baseUri) : '<div class="empty">No matching preview block</div>';
     const right = row.right ? renderPreviewCell(row.right, row.rightKind, options.webview, options.workingUri) : '<div class="empty">No matching preview block</div>';
-    return `<section class="row"><article class="cell">${left}</article><article class="cell">${right}</article></section>`;
+    return `<section class="row"${marker}><article class="cell">${left}</article><article class="cell">${right}</article></section>`;
   }).join('');
 
   return `<!doctype html>
@@ -276,7 +286,7 @@ function buildPreviewDiffHtml(title, baseText, workingText, options = {}) {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${options.webview ? options.webview.cspSource : ''} https: data:; style-src 'unsafe-inline';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${options.webview ? options.webview.cspSource : ''} https: data:; style-src 'unsafe-inline'; script-src 'nonce-${nonce}';">
 <title>${escapeHtml(title)}</title>
 <style>
 :root {
@@ -311,6 +321,24 @@ header div {
   font-weight: 600;
   background: var(--vscode-sideBar-background, transparent);
 }
+#change-ruler {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  z-index: 3;
+  pointer-events: none;
+}
+#change-ruler i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  min-height: 3px;
+  opacity: 0.9;
+}
+#change-ruler .added { background: var(--added-border); }
+#change-ruler .removed { background: var(--removed-border); }
+#change-ruler .changed { background: var(--changed-border); }
 main {
   display: grid;
   gap: 1px;
@@ -387,6 +415,31 @@ img {
 <body>
 <header><div>${escapeHtml(options.leftLabel || 'Git Base Preview')}</div><div>${escapeHtml(options.rightLabel || 'Working Tree Preview')}</div></header>
 <main>${body}</main>
+${changeCount ? `<div id="change-ruler" aria-hidden="true"></div>
+<script nonce="${nonce}">
+(function () {
+  var ruler = document.getElementById('change-ruler');
+  var rows = Array.prototype.slice.call(document.querySelectorAll('[data-change]'));
+  function draw() {
+    var root = document.documentElement;
+    var height = root.scrollHeight;
+    // Sit beside the native vertical scrollbar, like the overview ruler of a text editor.
+    ruler.style.right = (window.innerWidth - root.clientWidth) + 'px';
+    ruler.textContent = '';
+    rows.forEach(function (row) {
+      var mark = document.createElement('i');
+      mark.className = row.getAttribute('data-change');
+      mark.style.top = (row.offsetTop / height * 100) + '%';
+      mark.style.height = (row.offsetHeight / height * 100) + '%';
+      ruler.appendChild(mark);
+    });
+  }
+  window.addEventListener('resize', draw);
+  window.addEventListener('load', draw);
+  if (window.ResizeObserver) { new ResizeObserver(draw).observe(document.body); }
+  draw();
+})();
+</script>` : ''}
 </body>
 </html>`;
 }
@@ -565,5 +618,6 @@ function escapeHtml(value) {
 module.exports = {
   activate,
   deactivate,
-  buildPreviewRows
+  buildPreviewRows,
+  buildPreviewDiffHtml
 };

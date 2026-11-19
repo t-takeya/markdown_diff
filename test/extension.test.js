@@ -120,7 +120,10 @@ test('automatically renders the exact Git diff revisions in the original editor 
   assert.match(html, /href="https:\/\/example.com"/);
   assert.match(html, /src="https:\/\/webview.example\/image.png"/);
   assert.match(html, /Content-Security-Policy/);
-  assert.equal(state.panels[0].options.enableScripts, false);
+  assert.equal(state.panels[0].options.enableScripts, true);
+  assert.match(html, /script-src 'nonce-[^']+'/);
+  assert.match(html, /<div id="change-ruler"/);
+  assert.match(html, /<section class="row" data-change="changed">/);
 });
 
 test('staged changes read both Git URIs rather than the working tree', async () => {
@@ -254,6 +257,16 @@ test('added, removed, and changed blocks receive the correct highlights', () => 
   const rows = api.buildPreviewRows('# Same\n\nOld\n\nEnd', '# Same\n\nNew\n\nEnd');
   assert.deepEqual(Array.from(rows, (row) => row.leftKind), ['unchanged', 'changed', 'unchanged']);
   assert.match(api.buildPreviewRows('<script>alert(1)</script>', '')[0].left, /&lt;script&gt;/);
+});
+
+test('changed rows are marked by kind for the scrollbar ruler and unchanged files have no ruler', () => {
+  const { api } = loadExtension();
+  const html = api.buildPreviewDiffHtml('t', '# A\n\nOld\n\nGone', '# A\n\nNew\n\nAdded', {});
+  assert.equal((html.match(/data-change="changed"/g) || []).length, 2);
+  const removed = api.buildPreviewDiffHtml('t', '# A\n\nGone', '# A', {});
+  assert.match(removed, /data-change="removed"/);
+  const same = api.buildPreviewDiffHtml('t', '# A', '# A', {});
+  assert.doesNotMatch(same, /data-change|id="change-ruler"|<script/);
 });
 
 test('explicit source diff commands open vscode.diff with Git HEAD and working tree documents', async () => {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.3
+
+- Mark the positions of added, removed, and changed blocks on the right pane's vertical scrollbar of the preview diff.
+- Enable scripts in the preview webview (restricted by a nonce-based Content-Security-Policy) to draw the scrollbar markers.
+
 ## 0.4.2
 
 - Retry an automatic Markdown preview that failed to load a Git revision when the diff tab is activated again, instead of keeping the text diff until it is reopened.
