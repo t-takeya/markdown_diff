@@ -126,6 +126,16 @@ test('automatically renders the exact Git diff revisions in the original editor 
   assert.match(html, /<section class="row" data-change="changed">/);
 });
 
+test('raw HTML in Markdown stays escaped now that webview scripts are enabled', async () => {
+  const state = loadExtension({ workingText: '<script>alert(1)</script>\n\n<img src=x onerror=alert(2)>' });
+  state.activate();
+  state.notify();
+  await settle();
+  const html = state.panels[0].webview.html;
+  assert.doesNotMatch(html, /<script>alert/);
+  assert.doesNotMatch(html, /<img src=x onerror/);
+});
+
 test('staged changes read both Git URIs rather than the working tree', async () => {
   const state = loadExtension({ modifiedScheme: 'git', extension: 'markdown' });
   state.activate();
