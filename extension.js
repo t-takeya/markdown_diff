@@ -423,14 +423,19 @@ ${changeCount ? `<div id="change-ruler" aria-hidden="true"></div>
   function draw() {
     var root = document.documentElement;
     var height = root.scrollHeight;
+    var scrollbar = window.innerWidth - root.clientWidth;
+    // A ruler over a page that does not scroll has no thumb to match, and would only hide content.
+    ruler.style.display = height > root.clientHeight ? '' : 'none';
+    // Overlay scrollbars take no width, so reserve room instead of covering the right pane.
+    document.body.style.paddingRight = scrollbar === 0 && height > root.clientHeight ? '8px' : '';
     // Sit beside the native vertical scrollbar, like the overview ruler of a text editor.
-    ruler.style.right = (window.innerWidth - root.clientWidth) + 'px';
+    ruler.style.right = scrollbar + 'px';
     ruler.textContent = '';
     rows.forEach(function (row) {
       var mark = document.createElement('i');
       mark.className = row.getAttribute('data-change');
-      mark.style.top = (row.offsetTop / height * 100) + '%';
-      mark.style.height = (row.offsetHeight / height * 100) + '%';
+      mark.style.top = ((row.getBoundingClientRect().top + window.scrollY) / height * 100) + '%';
+      mark.style.height = (row.getBoundingClientRect().height / height * 100) + '%';
       ruler.appendChild(mark);
     });
   }

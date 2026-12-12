@@ -8,7 +8,7 @@ const { test } = require('node:test');
 
 function loadExtension({ enabled = true, failRead = false, extension = 'md', originalExtension = extension,
   originalScheme = 'git', modifiedScheme = 'file', dirty = false, config = {}, gitRoot = 'C:/repo',
-  failRevParse = false, failShow = false, headText = '# HEAD', workingText = '# Working tree' } = {}) {
+  failRevParse = false, failShow = false, headText = '# HEAD', workingText = '# Working tree', modifiedText = '# After\n\n![image](image.png)' } = {}) {
   class Uri {
     constructor(scheme, fsPath) { this.scheme = scheme; this.fsPath = fsPath; }
     toString() { return `${this.scheme}:${this.fsPath}`; }
@@ -50,7 +50,7 @@ function loadExtension({ enabled = true, failRead = false, extension = 'md', ori
       openTextDocument: async (uri) => {
         reads.push(uri);
         if (behavior.failRead) { throw new Error('Git revision unavailable'); }
-        return { getText: () => uri === original ? '# Before\n\n[link][ref]\n\n[ref]: https://example.com' : '# After\n\n![image](image.png)' };
+        return { getText: () => uri === original ? '# Before\n\n[link][ref]\n\n[ref]: https://example.com' : modifiedText };
       }
     },
     commands: {
@@ -124,6 +124,17 @@ test('automatically renders the exact Git diff revisions in the original editor 
   assert.match(html, /script-src 'nonce-[^']+'/);
   assert.match(html, /<div id="change-ruler"/);
   assert.match(html, /<section class="row" data-change="changed">/);
+});
+
+test('raw HTML in Markdown stays escaped now that webview scripts are enabled', async () => {
+  const state = loadExtension({ modifiedText: '<script>alert(1)</script>\n\n<img src=x onerror=alert(2)>' });
+  state.activate();
+  state.notify();
+  await settle();
+  const html = state.panels[0].webview.html;
+  assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+  assert.doesNotMatch(html, /<script>alert/);
+  assert.doesNotMatch(html, /<img src=x onerror/);
 });
 
 test('staged changes read both Git URIs rather than the working tree', async () => {

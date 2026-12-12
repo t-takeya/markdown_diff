@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.4
+
+- Hide the scrollbar markers when the preview does not scroll, and reserve space for them when the scrollbar is an overlay so they no longer cover the right pane.
+- Position the scrollbar markers from the document geometry instead of `offsetTop`.
+- Add a regression test that raw HTML in Markdown stays escaped now that webview scripts are enabled.
+
 ## 0.4.3
 
 - Mark the positions of added, removed, and changed blocks on the right pane's vertical scrollbar of the preview diff.
