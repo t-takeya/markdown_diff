@@ -120,7 +120,7 @@
   },
   "homepage": "https://github.com/machs/markdown-format-diff#readme",
   "dependencies": {
-    "markdown-it": "^15.0.2"
+    "markdown-it": "^15.0.3"
   },
   "allowScripts": {
     "@vscode/vsce-sign": false,
