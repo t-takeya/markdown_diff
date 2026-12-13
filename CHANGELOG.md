@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Decide whether to reserve space for the scrollbar markers from the page without that space, so the padding and the markers no longer flicker when the page height is close to the window height.
+- Check that the escaped form of raw HTML image tags appears in the preview, not only that the raw tag is absent.
+
 ## 0.4.4
 
 - Hide the scrollbar markers when the preview does not scroll, and reserve space for them when the scrollbar is an overlay so they no longer cover the right pane.
