@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.4.5
 
 - Decide whether to reserve space for the scrollbar markers from the page without that space, so the padding and the markers no longer flicker when the page height is close to the window height.
 - Check that the escaped form of raw HTML image tags appears in the preview, not only that the raw tag is absent.
+- Update markdown-it to 15.0.3 to resolve two advisories (GHSA-vfgh-jcmw-g37q, GHSA-gfr2-rv44-r23c); crafted Markdown could make the preview take a very long time to render.
 
 ## 0.4.4
 

@@ -2,7 +2,7 @@
   "name": "markdown-format-diff",
   "displayName": "Markdown Format Diff",
   "description": "Preview Git changes in Markdown source and rendered preview diff views.",
-  "version": "0.4.4",
+  "version": "0.4.5",
   "publisher": "machshev1969",
   "license": "MIT",
   "engines": {
