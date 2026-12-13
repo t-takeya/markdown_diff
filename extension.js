@@ -422,12 +422,16 @@ ${changeCount ? `<div id="change-ruler" aria-hidden="true"></div>
   var rows = Array.prototype.slice.call(document.querySelectorAll('[data-change]'));
   function draw() {
     var root = document.documentElement;
-    var height = root.scrollHeight;
+    var body = document.body;
+    // Decide on the padding from the page without it, so that the padding cannot undo its own cause
+    // and repeated draws (the ResizeObserver below fires after each change) settle on one state.
+    body.style.paddingRight = '';
     var scrollbar = window.innerWidth - root.clientWidth;
+    // Overlay scrollbars take no width, so reserve room instead of covering the right pane.
+    if (scrollbar === 0 && root.scrollHeight > root.clientHeight) { body.style.paddingRight = '8px'; }
+    var height = root.scrollHeight;
     // A ruler over a page that does not scroll has no thumb to match, and would only hide content.
     ruler.style.display = height > root.clientHeight ? '' : 'none';
-    // Overlay scrollbars take no width, so reserve room instead of covering the right pane.
-    document.body.style.paddingRight = scrollbar === 0 && height > root.clientHeight ? '8px' : '';
     // Sit beside the native vertical scrollbar, like the overview ruler of a text editor.
     ruler.style.right = scrollbar + 'px';
     ruler.textContent = '';

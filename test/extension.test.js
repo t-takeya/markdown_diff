@@ -134,6 +134,7 @@ test('raw HTML in Markdown stays escaped now that webview scripts are enabled', 
   const html = state.panels[0].webview.html;
   assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
   assert.doesNotMatch(html, /<script>alert/);
+  assert.match(html, /&lt;img src=x onerror=alert\(2\)&gt;/);
   assert.doesNotMatch(html, /<img src=x onerror/);
 });
 
@@ -278,6 +279,50 @@ test('changed rows are marked by kind for the scrollbar ruler and unchanged file
   assert.match(removed, /data-change="removed"/);
   const same = api.buildPreviewDiffHtml('t', '# A', '# A', {});
   assert.doesNotMatch(same, /data-change|id="change-ruler"|<script/);
+});
+
+function runRulerScript(html, { scrollHeight, clientHeight = 600, innerWidth = 1000, clientWidth = 1000 }) {
+  const script = html.match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/)[1];
+  let padding = '';
+  const body = { style: {} };
+  Object.defineProperty(body.style, 'paddingRight', {
+    get: () => padding,
+    set: (value) => { padding = value; }
+  });
+  const root = { clientHeight, clientWidth, get scrollHeight() { return scrollHeight(padding); } };
+  const ruler = { style: {}, textContent: '', appendChild() {} };
+  const rows = [{ getAttribute: () => 'changed', getBoundingClientRect: () => ({ top: 10, height: 20 }) }];
+  const observers = [];
+  class ResizeObserver { constructor(callback) { observers.push(callback); } observe() {} }
+  const window = { innerWidth, scrollY: 0, addEventListener() {}, ResizeObserver };
+  const document = { documentElement: root, body, getElementById: () => ruler, querySelectorAll: () => rows,
+    createElement: () => ({ style: {} }) };
+  vm.runInNewContext(script, { window, document, ResizeObserver });
+  // The body observer reports once per frame when the body's size ended up different from the last report.
+  let reported = '';
+  let frames = 0;
+  while (padding !== reported && frames < 10) {
+    reported = padding;
+    observers.forEach((callback) => callback());
+    frames++;
+  }
+  return { padding, rulerShown: ruler.style.display !== 'none', settled: padding === reported };
+}
+
+test('the scrollbar ruler settles on one padding when the padding itself changes whether the page scrolls', () => {
+  const { api } = loadExtension();
+  const html = api.buildPreviewDiffHtml('t', '# A\n\nOld', '# A\n\nNew', {});
+  // Overlay scrollbar; the page overflows without the padding and fits with it, as a shrinking image can.
+  const boundary = runRulerScript(html, { scrollHeight: (padding) => (padding ? 590 : 610) });
+  assert.equal(boundary.settled, true);
+  assert.equal(boundary.padding, '8px');
+  assert.equal(boundary.rulerShown, false);
+  const tall = runRulerScript(html, { scrollHeight: () => 900 });
+  assert.deepEqual(tall, { padding: '8px', rulerShown: true, settled: true });
+  const short = runRulerScript(html, { scrollHeight: () => 400 });
+  assert.deepEqual(short, { padding: '', rulerShown: false, settled: true });
+  const classic = runRulerScript(html, { scrollHeight: () => 900, clientWidth: 985 });
+  assert.deepEqual(classic, { padding: '', rulerShown: true, settled: true });
 });
 
 test('explicit source diff commands open vscode.diff with Git HEAD and working tree documents', async () => {
